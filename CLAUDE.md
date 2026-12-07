@@ -27,3 +27,7 @@ LimauPay is a fictional Malaysian e-wallet. Its read-only copilot helps support 
 | UI setup and tests | `pip install -r ui/requirements-dev.txt` then `pytest ui/tests -q` |
 | Lint | `ruff check .` |
 | Live golden set | `make up`, then `make seed`. Wait for the seeded SOPs to be ready, then run `make eval` (calls the model). |
+
+## Working with the other agent
+
+Claude Code and Codex share work through [handoff.md](handoff.md). Read the latest entry for your task before editing. When you are the next owner, check the branch and working diff, then append a `Working` entry. Before handing off, append a `Ready` entry naming the next owner, the files changed, the checks you ran, and one concrete next action. Use `Blocked` for a decision or dependency and `Done` when the goal is met.
