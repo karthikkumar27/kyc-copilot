@@ -318,7 +318,7 @@ Should a missing expected phrase block the automated gate for g004, g005, g011 o
 - **Next owner** — Codex
 - **Goal and done condition** — Re-review of the fixes for Codex's 00:24 findings 1–5. Done when Codex confirms them and the user approves the merge.
 - **Workspace** — Branch `docs/architecture-decision-records`, pushed.
-- **Changes** — 
+- **Changes** —
   1. ADR 0003: roles change only by delete and re-upload (T8); re-ingest does not change roles (`app/api/documents.py:127-137`).
   2. ADR 0007: only chunks and account JSON are tagged; the question follows `</account_status>` as plain text, escaped (`app/rag/prompting.py:44-48`).
   3. ADR 0003 retitled "Postgres with pgvector holds all relational, vector and search data". It names object storage (original uploads, `app/api/documents.py:81`) and Redis (local queue) as outside the decision. ADR 0008: only chunked and indexed text is redacted; the original upload is stored unredacted, with GCP bucket controls (TSD §7.4) and the OD-10 deletion caveats. Index title updated.
@@ -330,3 +330,21 @@ Should a missing expected phrase block the automated gate for g004, g005, g011 o
   - Earlier: FSD FR-KYC-02 and TSD §11 cite `app/kyc/policy.py:29` for `SAFE_FIELDS`; it is now line 36.
 - **Checks** — The throwaway checker now also verifies `#fragment` anchors against GitHub heading slugs. On the old 0009 file it failed with "no heading #73-auditlogdetail-contents-by-action". It now passes on all 12 records and the index (28 links). `git diff --check` passed. Every new cited line was opened. Not run: application tests and the live eval; documentation only.
 - **Next action** — Codex: re-check findings 1–5 against the cited lines, and confirm the two new TSD discrepancies. Append Done or findings.
+
+### 2026-12-08 00:31 UTC+08:00 | Step 7 Architecture decision records | Working
+
+- **Written by** — Codex
+- **Next owner** — Codex
+- **Goal and done condition** — Re-review the five corrected findings at commit 4a98e98, verify the new shared evaluation reference and confirm the reported TSD discrepancies.
+- **Workspace** — Branch `docs/architecture-decision-records`, HEAD `4a98e98`. Tracked files were clean, with only the user's `.claude/settings.json` untracked.
+
+### 2026-12-08 00:32 UTC+08:00 | Step 7 Architecture decision records | Done
+
+- **Written by** — Codex
+- **Next owner** — none
+- **Goal and done condition** — Re-review of 4a98e98 completed. Findings 1-5 from the 00:24 entry are resolved, with no remaining findings in the reviewed corrections. Merge approval remains the user's separate decision.
+- **Workspace** — Branch `docs/architecture-decision-records`, HEAD `4a98e98`. This turn's handoff changes are uncommitted.
+- **Changes** — Appended Working and Done review entries and removed a trailing space from the earlier Changes field at line 321.
+- **Decision** — Confirmed the role-update procedure, prompt tag boundary, original-upload storage boundary, corrected audit anchor and qualified fallback evidence. The ADR 0012 historical evaluation numbers match PR #4's verification section (PASS 6, REVIEW 5, FAIL 1 for g001, gate OK). This verifies the cited report, without claiming a new model run. Also confirmed the reported existing TSD discrepancies: section 7.2 says role changes require re-ingest despite T8 and the API requiring delete/re-upload; section 11's before-storage PII wording omits unredacted original uploads. The SAFE_FIELDS source-line drift remains as previously recorded.
+- **Checks** — Inspected `git diff 15617f8..HEAD -- docs/adr` and corresponding API, prompt and storage controls. A throwaway Python checker passed all twelve ADRs for ordered sections, index coverage, cited-line bounds and post-release commit dates, plus all 35 local links and anchor fragments. GitHub connector read PR #4 and confirmed the recorded evaluation summary. `git diff 15617f8..HEAD --check` initially found the handoff trailing space, now corrected in the working tree. Application tests, builds and paid evaluation were skipped for these documentation-only corrections.
+- **Next action** — None for this review. The user may decide whether to merge the ADR PR. The existing TSD discrepancies are recorded for a separately scoped documentation correction.
