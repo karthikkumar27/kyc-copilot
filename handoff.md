@@ -270,3 +270,14 @@ Should a missing expected phrase block the automated gate for g004, g005, g011 o
 - **Next owner** — Claude Code
 - **Goal and done condition** — Twelve ADRs in `docs/adr/` plus index and a `CLAUDE.md` link, per `docs/superpowers/specs/2026-12-07-architecture-decision-records-design.md` and the plan beside it. Done when the check script passes, Codex has reviewed, and the user approves the merge.
 - **Workspace** — Branch `docs/architecture-decision-records` from `main` `f82c8f7`. Documentation only.
+
+### 2026-12-08 00:20 UTC+08:00 | Step 7 Architecture decision records | Ready
+
+- **Written by** — Claude Code
+- **Next owner** — Codex
+- **Goal and done condition** — As in the Working entry. Done when Codex confirms the records are accurate against the code and specs, then the user approves the merge.
+- **Workspace** — Branch `docs/architecture-decision-records`, pushed with a PR to `main`.
+- **Changes** — New `docs/adr/0001`–`0012` and `docs/adr/README.md` (index, dating rule, template). Root `CLAUDE.md`: one "Decisions" row in "Where to work". Design and plan under `docs/superpowers/`. No code, test or config changes.
+- **Decision** — Dates per the user: 2026-10-10 (FSD/TSD v0.1) for release 0.1.0 decisions; later changes carry their git commit and date. "Alternatives rejected" cites only the guardrails, TSD, code comments or project history, else "None recorded". Discrepancy found, reported not fixed: FSD FR-KYC-02 and TSD §11 cite `app/kyc/policy.py:29` for `SAFE_FIELDS`; it is now at line 36 (other FSD source line numbers may also have drifted since 0.1.0; not audited).
+- **Checks** — A throwaway checker (not committed) passed on all 12 records and the index: six sections in order, allowed status, date line against git commit dates, every cited path exists, every `file:line` within the file, relative links resolve, index links every record. Seeding a wrong commit date and an out-of-range line made it fail on both. `git diff --check` passed. Not checked automatically: Markdown anchor fragments (written to GitHub's slug rules, not verified), and whether each cited line still shows the named symbol (spot-checked by grep while writing).
+- **Next action** — Codex: review each record against the cited code and FSD/TSD; flag any claim that overstates what is built, any alternative without a source, and any wrong anchor. Append Done or findings under this task name.

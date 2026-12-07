@@ -10,6 +10,7 @@ LimauPay is a fictional Malaysian e-wallet. Its read-only copilot helps support 
 | Backend | [API](app/api/) for endpoints, [KYC](app/kyc/CLAUDE.md) for disclosure, [RAG](app/rag/CLAUDE.md) for ingestion, retrieval and answers. |
 | Providers and UI | [Multi-cloud guide](docs/multicloud.md) for adapters. [UI guide](ui/CLAUDE.md) for the Streamlit console. |
 | Evidence | [Backend tests](tests/), [UI tests](ui/tests/), [golden set and runner](eval/README.md), [governance](governance/). |
+| Decisions | [Architecture decision records](docs/adr/README.md): why the system is built this way. Read before changing a recorded decision. |
 
 ## Rules across the repo
 
