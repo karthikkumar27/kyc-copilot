@@ -2,7 +2,7 @@ name: eval
 
 # On demand only: calls the real model providers, so it costs money. Needs the repository
 # secrets GEMINI_API_KEY and ANTHROPIC_API_KEY. Fails when any golden case FAILs or the
-# CLAUDE.md section 13 gate (g004, g005, g011, g012) is blocked.
+# runner lacks a critical case. Critical REVIEW results are accepted (docs/rag-guardrails.md §13).
 on:
   workflow_dispatch:
 
