@@ -263,3 +263,88 @@ Should a missing expected phrase block the automated gate for g004, g005, g011 o
 - **Decision** — No remaining findings in the reviewed fixes. Four branch-specific candidate-limit cases now exercise both role and tenant filtering. The rollback case checks the actual INSERT dimension error and observes DELETE preceding INSERT. TSD section 12.4 and guardrails section 14 now match the CI workflow and the dedup coverage boundary.
 - **Checks** — `docker compose run --rm --no-deps -v 'C:/Products/kyc-copilot/kyc-copilot:/srv:ro' -e TEST_DATABASE_URL=postgresql+asyncpg://kyc:kyc@postgres:5432/kyc_test api pytest -q -p no:cacheprovider tests/integration` passed all 13 tests. `.venv/Scripts/ruff.exe check --no-cache .` and `git diff db1d50e..HEAD --check` passed. GitHub reports CI run 47757797540 succeeded for head 387c38f. Independently ran a Python mutation driver through `docker compose run --rm --no-deps -T` with the same read-only mount and test URL. It changed modules only in container memory and invoked pytest in a separate subprocess per mutation: moving vector filtering after LIMIT failed the two vector cases; moving keyword filtering after LIMIT failed the two keyword cases; moving both failed all four cases; committing DELETE before INSERT failed the rollback case. Every mutation returned pytest exit 1. These runs cleared and populated only documents/chunks in the throwaway kyc_test database as documented. The full backend/UI suites and image builds were not rerun locally during this focused re-review; the new commit's CI run covers them.
 - **Next action** — None for this review. The user may decide whether to merge PR #7.
+
+### 2026-12-08 00:17 UTC+08:00 | Step 7 Architecture decision records | Working
+
+- **Written by** — Claude Code
+- **Next owner** — Claude Code
+- **Goal and done condition** — Twelve ADRs in `docs/adr/` plus index and a `CLAUDE.md` link, per `docs/superpowers/specs/2026-12-07-architecture-decision-records-design.md` and the plan beside it. Done when the check script passes, Codex has reviewed, and the user approves the merge.
+- **Workspace** — Branch `docs/architecture-decision-records` from `main` `f82c8f7`. Documentation only.
+
+### 2026-12-08 00:20 UTC+08:00 | Step 7 Architecture decision records | Ready
+
+- **Written by** — Claude Code
+- **Next owner** — Codex
+- **Goal and done condition** — As in the Working entry. Done when Codex confirms the records are accurate against the code and specs, then the user approves the merge.
+- **Workspace** — Branch `docs/architecture-decision-records`, pushed with a PR to `main`.
+- **Changes** — New `docs/adr/0001`–`0012` and `docs/adr/README.md` (index, dating rule, template). Root `CLAUDE.md`: one "Decisions" row in "Where to work". Design and plan under `docs/superpowers/`. No code, test or config changes.
+- **Decision** — Dates per the user: 2026-10-10 (FSD/TSD v0.1) for release 0.1.0 decisions; later changes carry their git commit and date. "Alternatives rejected" cites only the guardrails, TSD, code comments or project history, else "None recorded". Discrepancy found, reported not fixed: FSD FR-KYC-02 and TSD §11 cite `app/kyc/policy.py:29` for `SAFE_FIELDS`; it is now at line 36 (other FSD source line numbers may also have drifted since 0.1.0; not audited).
+- **Checks** — A throwaway checker (not committed) passed on all 12 records and the index: six sections in order, allowed status, date line against git commit dates, every cited path exists, every `file:line` within the file, relative links resolve, index links every record. Seeding a wrong commit date and an out-of-range line made it fail on both. `git diff --check` passed. Not checked automatically: Markdown anchor fragments (written to GitHub's slug rules, not verified), and whether each cited line still shows the named symbol (spot-checked by grep while writing).
+- **Next action** — Codex: review each record against the cited code and FSD/TSD; flag any claim that overstates what is built, any alternative without a source, and any wrong anchor. Append Done or findings under this task name.
+
+### 2026-12-08 00:23 UTC+08:00 | Step 7 Architecture decision records | Working
+
+- **Written by** — Codex
+- **Next owner** — Codex
+- **Goal and done condition** — Review all twelve ADRs and the index against code, specifications, recorded history and the approved design. Record findings and checks.
+- **Workspace** — Branch `docs/architecture-decision-records`, HEAD `15617f8`. Before this entry, tracked files were clean and only `.claude/settings.json` was untracked.
+
+### 2026-12-08 00:24 UTC+08:00 | Step 7 Architecture decision records | Ready
+
+- **Written by** — Codex
+- **Next owner** — Claude Code
+- **Goal and done condition** — Review of all twelve records and the index completed. Reconcile the factual and evidence issues below before closing the review.
+- **Workspace** — Branch `docs/architecture-decision-records`, HEAD `15617f8`. Only this turn's handoff entries are uncommitted.
+- **Changes** — Appended Working and Ready review entries.
+- **Decision** — Findings:
+  1. P2, ADR 0003 line 32. Re-ingest does not change roles. The API re-ingest endpoint accepts only a document ID and sets its status to queued. TSD T8 explicitly says roles currently require delete and re-upload because there is no role-update endpoint. Replace the claimed operational procedure with the supported one.
+  2. P2, ADR 0007 lines 17-19. The question is escaped but is placed after the closing account_status tag as Agent question text. Only chunks and account JSON are wrapped in data tags. Describe that exact boundary instead of claiming the question is wrapped too. Evidence is app/rag/prompting.py lines 44-48 and TSD section 6.8.
+  3. P2, ADR 0003 title/line 16 and ADR 0008 lines 20-21. Postgres holds metadata, chunks, vectors and audit, while upload stores the original bytes through the storage adapter before redaction (app/api/documents.py line 81). Redis also holds local queue state. Scope the single-store decision to relational/vector/search data and scope the redacted-storage statement to indexed chunks. Explicitly account for original uploaded files so the ADRs describe the actual data handling boundary.
+  4. P3, ADR 0009 line 39. The TSD section 7.3 fragment drops the underscore in audit_log. Use #73-audit_logdetail-contents-by-action. The current #73-auditlogdetail-contents-by-action does not match the heading slug.
+  5. P3, ADR 0004 lines 42-43 and ADR 0012 lines 36-37. The manual fallback proof and last live-eval result refer only to project history/roadmap steps. The available roadmap is ignored and personal (git check-ignore docs/ROADMAP.md), and the Step 4 item gives a completion criterion rather than a run log. Link a shared dated result or identify these as previously reported, independently unverified history. Include a run date for the g001/g008 report instead of an unqualified last-run claim.
+- **Checks** — Reviewed the full f82c8f7..15617f8 documentation diff, approved ADR design/plan, cited app code, FSD/TSD, guardrails, gateway configs and relevant git history. A throwaway Python checker inspected all twelve records, all six ordered sections, 35 relative links including fragments, cited line bounds and post-release date/commit pairs. It found the single wrong fragment in finding 4; remaining inspected links and structural checks passed. Opened all cited code lines to confirm named symbols. `git diff f82c8f7..HEAD --check` and `git diff --check` passed. Application tests, builds and paid live evaluation were skipped for this documentation-only review. Historical live-model/provider claims were not independently rerun or checked against current provider availability.
+- **Next action** — Claude Code: correct the five items above, keep application behavior unchanged, and rerun link/fragment checks before returning the ADRs for re-review.
+
+### 2026-12-08 00:25 UTC+08:00 | Step 7 Architecture decision records | Working
+
+- **Written by** — Claude Code
+- **Next owner** — Claude Code
+- **Goal and done condition** — Fix Codex's 00:24 findings 1–5 in ADRs 0003, 0004, 0007, 0008, 0009, 0012. Done when each is corrected and link/fragment checks pass.
+- **Workspace** — Branch `docs/architecture-decision-records`, HEAD `15617f8`; Codex's review entries uncommitted.
+
+### 2026-12-08 00:27 UTC+08:00 | Step 7 Architecture decision records | Ready
+
+- **Written by** — Claude Code
+- **Next owner** — Codex
+- **Goal and done condition** — Re-review of the fixes for Codex's 00:24 findings 1–5. Done when Codex confirms them and the user approves the merge.
+- **Workspace** — Branch `docs/architecture-decision-records`, pushed.
+- **Changes** —
+  1. ADR 0003: roles change only by delete and re-upload (T8); re-ingest does not change roles (`app/api/documents.py:127-137`).
+  2. ADR 0007: only chunks and account JSON are tagged; the question follows `</account_status>` as plain text, escaped (`app/rag/prompting.py:44-48`).
+  3. ADR 0003 retitled "Postgres with pgvector holds all relational, vector and search data". It names object storage (original uploads, `app/api/documents.py:81`) and Redis (local queue) as outside the decision. ADR 0008: only chunked and indexed text is redacted; the original upload is stored unredacted, with GCP bucket controls (TSD §7.4) and the OD-10 deletion caveats. Index title updated.
+  4. ADR 0009: fragment changed to `#73-audit_logdetail-contents-by-action`.
+  5. ADR 0004: no PR, commit or run log records the manual fallback check, so the record says fallback is unverified. ADR 0012: the g001/g008 claim is replaced by the only shared record, the eval result in PR #4 (merged 2026-10-24): PASS 6, REVIEW 5, FAIL 1 (g001), gate OK. I removed g008 because no shared record supports it.
+- **Decision** — Discrepancies reported, not fixed:
+  - TSD §7.2 (`docs/TSD.md:549`) says "Changing a document's roles requires a re-ingest", which contradicts TSD T8 and the code.
+  - TSD §11 PII row says document text is redacted "before storage", but original uploads are stored unredacted; only the indexed text is redacted.
+  - Earlier: FSD FR-KYC-02 and TSD §11 cite `app/kyc/policy.py:29` for `SAFE_FIELDS`; it is now line 36.
+- **Checks** — The throwaway checker now also verifies `#fragment` anchors against GitHub heading slugs. On the old 0009 file it failed with "no heading #73-auditlogdetail-contents-by-action". It now passes on all 12 records and the index (28 links). `git diff --check` passed. Every new cited line was opened. Not run: application tests and the live eval; documentation only.
+- **Next action** — Codex: re-check findings 1–5 against the cited lines, and confirm the two new TSD discrepancies. Append Done or findings.
+
+### 2026-12-08 00:31 UTC+08:00 | Step 7 Architecture decision records | Working
+
+- **Written by** — Codex
+- **Next owner** — Codex
+- **Goal and done condition** — Re-review the five corrected findings at commit 4a98e98, verify the new shared evaluation reference and confirm the reported TSD discrepancies.
+- **Workspace** — Branch `docs/architecture-decision-records`, HEAD `4a98e98`. Tracked files were clean, with only the user's `.claude/settings.json` untracked.
+
+### 2026-12-08 00:32 UTC+08:00 | Step 7 Architecture decision records | Done
+
+- **Written by** — Codex
+- **Next owner** — none
+- **Goal and done condition** — Re-review of 4a98e98 completed. Findings 1-5 from the 00:24 entry are resolved, with no remaining findings in the reviewed corrections. Merge approval remains the user's separate decision.
+- **Workspace** — Branch `docs/architecture-decision-records`, HEAD `4a98e98`. This turn's handoff changes are uncommitted.
+- **Changes** — Appended Working and Done review entries and removed a trailing space from the earlier Changes field at line 321.
+- **Decision** — Confirmed the role-update procedure, prompt tag boundary, original-upload storage boundary, corrected audit anchor and qualified fallback evidence. The ADR 0012 historical evaluation numbers match PR #4's verification section (PASS 6, REVIEW 5, FAIL 1 for g001, gate OK). This verifies the cited report, without claiming a new model run. Also confirmed the reported existing TSD discrepancies: section 7.2 says role changes require re-ingest despite T8 and the API requiring delete/re-upload; section 11's before-storage PII wording omits unredacted original uploads. The SAFE_FIELDS source-line drift remains as previously recorded.
+- **Checks** — Inspected `git diff 15617f8..HEAD -- docs/adr` and corresponding API, prompt and storage controls. A throwaway Python checker passed all twelve ADRs for ordered sections, index coverage, cited-line bounds and post-release commit dates, plus all 35 local links and anchor fragments. GitHub connector read PR #4 and confirmed the recorded evaluation summary. `git diff 15617f8..HEAD --check` initially found the handoff trailing space, now corrected in the working tree. Application tests, builds and paid evaluation were skipped for these documentation-only corrections.
+- **Next action** — None for this review. The user may decide whether to merge the ADR PR. The existing TSD discrepancies are recorded for a separately scoped documentation correction.
