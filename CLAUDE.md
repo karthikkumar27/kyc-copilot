@@ -19,6 +19,15 @@ LimauPay is a fictional Malaysian e-wallet. Its read-only copilot helps support 
 - Trace changes to a requirement ID, documented gap or approved task. Report code/spec discrepancies with the file, line and ID. Preserve the status of partial and planned work.
 - Consult the relevant section of the [engineering guardrails](docs/rag-guardrails.md) for invariants and evidence (§3), approval conditions (§0–1), review (§18–19) and open decisions (§20). Report unverified properties explicitly.
 
+## Guardrails for every agent
+
+Follow the [universal agent guardrails](docs/agent-guardrails.md) (G01–G15). The [RAG guardrails](docs/rag-guardrails.md) add this project's invariants and approval rules. Where the two overlap, apply the stricter rule. When they conflict, stop and ask (Conflict Resolution). In this repository:
+
+- **G02.** `main` has no GitHub branch protection, so treat it as protected by convention. Work on a branch, open a PR, and merge through the PR only after CI passes and the user approves.
+- **G09.** A `shortcut:` comment that names a known limit and when to upgrade is allowed. Any other unresolved TODO or placeholder needs approval first.
+- **G13.** There is no lock file yet (TSD T13). Avoid adding unpinned dependencies ([RAG guardrails §11.5](docs/rag-guardrails.md#115-secrets-and-infrastructure)).
+- **G15.** There is no type checker, secret scanner or dependency audit yet ([RAG guardrails §16.1](docs/rag-guardrails.md#161-recommended-automated-enforcement)). Report these as not run rather than claiming them.
+
 ## Commands from the repository root
 
 | Task | Command |
