@@ -269,7 +269,7 @@ flowchart TB
 | ID | Requirement | Status | Source |
 |---|---|---|---|
 | FR-KYC-01 | When `customer_id` is supplied, the system shall look up the live verification status, scoped to the user's tenant. | Implemented (mock provider) | `app/kyc/provider.py` |
-| FR-KYC-02 | Only these fields may reach the model: `customer_id`, `verification_status`, `verification_tier`, `document_type`, `attempts_used`, `attempts_max`, `last_attempt_at`, `display_name_masked`. Any other field in the record shall be dropped. | Implemented | `app/kyc/policy.py:29` |
+| FR-KYC-02 | Only these fields may reach the model: `customer_id`, `verification_status`, `verification_tier`, `document_type`, `attempts_used`, `attempts_max`, `last_attempt_at`, `display_name_masked`. Any other field in the record shall be dropped. | Implemented | `app/kyc/policy.py:36` |
 | FR-KYC-03 | For `REJECTED` or `UNDER_REVIEW` with a **disclosable** reason code, the system shall pass the reason code and its approved explanation to the model. | Implemented | `app/kyc/policy.py:42` |
 | FR-KYC-04 | For `REJECTED` or `UNDER_REVIEW` with any **other** reason code, including unknown ones (fail closed), the system shall: leave out the reason; show the status to the model as `UNDER_REVIEW`; add a disclosure rule requiring `SCR-REVIEW-01`; return the fixed `agent_notice`; and force `needs_escalation = true`. | Implemented | `app/kyc/policy.py:46`, `app/rag/answer.py:63` |
 | FR-KYC-05 | The `agent_notice` shall be shown only to the agent and shall never be passed to the model. | Implemented | `app/kyc/policy.py:35` |
