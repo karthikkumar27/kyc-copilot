@@ -195,3 +195,11 @@ Should a missing expected phrase block the automated gate for g004, g005, g011 o
 - **Decision** — Tests skip without `TEST_DATABASE_URL` but fail in CI (`CI` set), so they can't silently skip there. Each test uses a fresh tenant ID instead of deleting rows, since audit rows can't be deleted. Not covered: cascade delete, the upload endpoint's dedup path, audit `detail` keys per action.
 - **Checks** — In the api container against compose Postgres (`kyc_test`): full suite 50 passed; `--ignore=tests/integration` with `CI=true` 41 passed; integration with no URL: 9 skipped locally, 9 errors with `CI=true`. `ruff check .` passed. Mutation checks, each restored with `git checkout`: removing the role filter from either branch, the tenant filter from either branch, the single-transaction replace, or the audit trigger each made at least one test fail.
 - **Next action** — User: review the PR and approve the merge once CI is green.
+
+### 2026-12-07 13:23 UTC+08:00 | Step 6 Postgres integration tests | Ready
+
+- **Written by** — Claude Code
+- **Next owner** — user
+- **Goal and done condition** — Unchanged. CI is green on PR #7, including `integration`: 9 passed (run 47755483409). Merge needs the user's approval.
+- **Decision** — Correction to my "13:40" Ready entry: that time was estimated again; it was written at about 13:19 UTC+08:00.
+- **Next action** — User: approve merging PR #7.
