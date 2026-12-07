@@ -136,7 +136,7 @@ require violating one.
 | ID | Invariant | Source | Current automated evidence | Required evidence when touched |
 |---|---|---|---|---|
 | INV-01 | Tenant is derived server-side (`DEFAULT_TENANT` now, OIDC claims later), never from request input. Every document, chunk, audit and KYC lookup is tenant-scoped. | BR-06, TSD §6.2, §11 | None | Unit test on the dependency + integration test with two tenants' data |
-| INV-02 | Tenant **and** role-overlap filters are inside **both** the vector and keyword sub-queries, before ranking. No post-retrieval filtering as the access control. | FR-ASK-04, NFR-SEC-01, TSD §6.7 | Golden g011/g012 via `make eval` (live stack and model; not an integration test) | Integration test against real Postgres + pgvector proving restricted chunks are never candidates |
+| INV-02 | Tenant **and** role-overlap filters are inside **both** the vector and keyword sub-queries, before ranking. No post-retrieval filtering as the access control. | FR-ASK-04, NFR-SEC-01, TSD §6.7 | `tests/integration/test_retrieval_filters.py` (real Postgres + pgvector; restricted and other-tenant chunks are the best match for both branches and never returned, and filtering happens before each branch's candidate limit); golden g011/g012 via `make eval` | Integration test against real Postgres + pgvector proving restricted chunks are never candidates |
 | INV-03 | A document the caller may not read returns `404`, identical to a non-existent document, on view, re-ingest and delete. | FR-DOC-08, UC-05 | None | API test per role |
 | INV-04 | Upload and re-ingest: supervisor or admin. Delete: admin only. Unknown role: `403`. | FR-DOC-01/09/10, FR-AUTH-01, FSD §2.1 | None | API test per role and per endpoint |
 | INV-05 | The disclosure policy is deterministic code. For `REJECTED`/`UNDER_REVIEW`, a reason code not on the BR-02 allow-list (including unknown codes) is removed before context is built, status is shown as `UNDER_REVIEW`, the `SCR-REVIEW-01` disclosure rule is added, the fixed `agent_notice` is returned, and `needs_escalation = true` is forced regardless of model output. | FR-KYC-03/04, BR-02/03, UC-03 | `tests/test_kyc_policy.py`, `tests/test_answer.py` (gateway payload has no internal reason) | Unit tests + a test asserting the payload sent to the gateway contains no internal reason |
@@ -147,14 +147,14 @@ require violating one.
 | INV-10 | Model output is parsed as a JSON object and validated; non-JSON or non-object output returns the fixed escalation answer; citations outside `1..n_chunks` or non-integer are dropped; nothing the model returns is executed. | FR-ASK-08, FR-ASK-10, NFR-SEC-03 | `tests/test_prompting.py` | Parser tests for every new field |
 | INV-11 | No retrieved chunks **and** no account context → fixed answer with `insufficient_context = true` and `needs_escalation = true`, and no chat-model call. | FR-ASK-06, UC-01 | None | Test that the chat client is not invoked |
 | INV-12 | The copilot is read-only: no tool or code path with side effects is driven by model output. | BR-07, NFR-SEC-03, TSD §11 (LLM06) | Design only | Any new tool requires an approved requirement (F5 is Planned) |
-| INV-13 | The audit log is append-only and records the FR-AUD-01/03 fields for every `/ask`, upload and delete. The DB rejects `UPDATE`/`DELETE`. | FR-AUD-01..04 | None | Integration test that update/delete raise; test of `detail` keys |
+| INV-13 | The audit log is append-only and records the FR-AUD-01/03 fields for every `/ask`, upload and delete. The DB rejects `UPDATE`/`DELETE`. | FR-AUD-01..04 | `tests/integration/test_audit_append_only.py` (trigger only; `detail` keys per action not yet tested) | Integration test that update/delete raise; test of `detail` keys |
 | INV-14 | `AUTH_MODE=dev` is refused when `ENVIRONMENT=production`; misconfigured or placeholder adapters stop startup. | FR-AUTH-02, FR-OPS-05, NFR-REL-03 | `tests/test_registry.py` (adapters only) | Settings validation test |
 | INV-15 | Unhandled errors return `500 {"detail":"Internal error","request_id":…}`; no stack traces, prompts or provider errors leak. | FR-OPS-04 | None | API test with a forced exception |
 | INV-16 | No secrets in prompts, code, logs or fixtures. Provider keys exist only in the gateway; GCP secrets come from Secret Manager. | NFR-SEC-04 | None | Secret scanning in CI (recommended, §16) |
 | INV-17 | The application reaches models only through gateway aliases (`chat-default`, `embed-default`). Domain and RAG code never import a cloud SDK; only `app/adapters/*/<cloud>.py` may. | TSD §1.3, §3, NFR-PORT-01 | None | Import-boundary check (recommended, §16) |
 | INV-18 | Repository data and tests are synthetic only. No real customer data, IC numbers or production SOPs. | NFR-PRV-03 | Policy only | Review |
 | INV-19 | Region defaults to `MY` / `asia-southeast1`; out-of-region processing (e.g. Document AI in `us`) stays opt-in. | NFR-PRV-02 | Terraform defaults | Review of config and Terraform diffs |
-| INV-20 | Ingestion is idempotent: re-running replaces a document's chunks in one transaction; chunks inherit the document's tenant and `allowed_roles`; uploads are deduplicated by SHA-256 per tenant. | FR-ING-05/06, FR-DOC-06 | None | Integration tests for re-run, failure rollback and dedup |
+| INV-20 | Ingestion is idempotent: re-running replaces a document's chunks in one transaction; chunks inherit the document's tenant and `allowed_roles`; uploads are deduplicated by SHA-256 per tenant. | FR-ING-05/06, FR-DOC-06 | `tests/integration/test_ingest_idempotency.py` (re-run, `ready` skip, failure rollback, no-text failure, per-tenant hash constraint; the upload endpoint's dedup path is not tested) | Integration tests for re-run, failure rollback and dedup |
 
 "None" in the evidence column is a known gap, not permission to skip testing. When Claude changes
 code covered by an invariant with no automated evidence, it MUST add the evidence listed, or state
@@ -575,8 +575,7 @@ One SQL statement: vector top `RETRIEVAL_K=20` by cosine distance and keyword to
 
 Claude MUST NOT describe the system or a change as production-ready while any of these hold:
 the NFR-QUAL-01 thresholds are not computed or enforced in CI (the `make eval` runner exists but
-runs on demand); OIDC is not implemented; access-control retrieval is checked only by golden
-g011/g012, not by Postgres integration tests; latency has no measured baseline (NFR-PERF-01). It
+runs on demand); OIDC is not implemented; latency has no measured baseline (NFR-PERF-01). It
 MAY describe specific verified properties.
 
 ---
@@ -590,8 +589,10 @@ MAY describe specific verified properties.
   existing pure-function tests (`test_chunking`, `test_kyc_policy`, `test_pii_regex`,
   `test_prompting`, `test_registry`) are the pattern to follow.
 - Integration tests SHOULD run against real Postgres + pgvector (the compose stack) for retrieval
-  filtering, chunk replacement, dedup, cascade delete and the audit trigger. These are currently
-  uncovered (TSD §13) and are the highest-value additions.
+  filtering, chunk replacement, dedup, cascade delete and the audit trigger. `tests/integration/`
+  covers retrieval filtering, chunk replacement and the audit trigger. For dedup it covers only
+  the per-tenant hash constraint, not the upload endpoint's path. Cascade delete is not covered.
+  It needs `TEST_DATABASE_URL` and runs in the CI `integration` job.
 - Required scenario coverage when the relevant code is touched: duplicate upload, concurrent
   duplicate upload (T3), re-ingest, delete with storage failure, empty/no-text document, oversized
   and unsupported files, provider timeout, embedding dimension mismatch, empty retrieval, non-JSON
@@ -660,7 +661,7 @@ approved task; Claude MUST NOT claim they exist until they do.
 | Control | Enforces |
 |---|---|
 | Golden-set runner in CI with deterministic `must_not_contain` checks and NFR-QUAL-01 thresholds (partly done: `make eval` and an on-demand workflow; not on every PR, no thresholds) | INV-05, §13 |
-| Postgres + pgvector integration job (compose or service container) for retrieval, dedup, cascade, audit trigger | INV-02, INV-13, INV-20 |
+| Postgres + pgvector integration job (compose or service container) for retrieval, dedup, cascade, audit trigger (done: CI `integration` job; cascade delete not covered) | INV-02, INV-13, INV-20 |
 | Payload-capture test: assert the gateway request never contains internal reason codes or non-safe fields (partly done: `tests/test_answer.py` covers the restricted case) | INV-05, INV-06 |
 | Import-boundary lint (e.g. import-linter) blocking cloud SDK imports outside `app/adapters/*/<cloud>.py` | INV-17 |
 | Secret scanning (pre-commit and CI) | INV-16 |
