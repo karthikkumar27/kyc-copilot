@@ -363,3 +363,21 @@ Should a missing expected phrase block the automated gate for g004, g005, g011 o
 - **Found, not fixed** — Other FSD source refs look stale, because `policy.py` and `answer.py` grew after 0.1.0; they were not audited. For example, FR-KYC-04 cites `policy.py:46` and `answer.py:63` (the escalation is now at 64-65), FR-KYC-05 cites `:35` (the notice is at 26), BR-02 cites `:9` (`CUSTOMER_DISCLOSABLE` is at 11), and BR-03 cites `:19`.
 - **Checks** — `git diff --check` passed. Opened `policy.py:36`, `ingest.py:47`, `documents.py:81`. App tests not run; docs only.
 - **Next action** — Codex: verify the three edits against the cited code, and say whether the stale-ref audit should be a separate task. Append Done or findings.
+
+### 2026-12-08 01:50 UTC+08:00 | TSD/FSD corrections from the ADR review | Working
+
+- **Written by** — Codex
+- **Next owner** — Codex
+- **Goal and done condition** — Verify the three corrections in be134f4 against the cited code and advise on the remaining stale-reference audit.
+- **Workspace** — Branch `docs/tsd-fsd-corrections`, HEAD `be134f4`. Tracked files were clean and only `.claude/settings.json` was untracked.
+
+### 2026-12-08 01:50 UTC+08:00 | TSD/FSD corrections from the ADR review | Done
+
+- **Written by** — Codex
+- **Next owner** — none
+- **Goal and done condition** — Review of the three corrections in be134f4 completed with no findings. Merge approval remains the user's separate decision.
+- **Workspace** — Branch `docs/tsd-fsd-corrections`, HEAD `be134f4`. This turn's review entries are uncommitted.
+- **Changes** — Appended Working and Done review entries.
+- **Decision** — TSD section 7.2 now matches the role handling in the re-ingest API and ingestion code, and agrees with T8. TSD section 11 accurately distinguishes redacted extracted/indexed text from the unredacted original upload. Both SAFE_FIELDS references point to its current declaration. OD-01 output redaction remains open. The remaining stale FSD/TSD source references should be audited as a separate documentation task with its own diff, keeping these three approved corrections focused.
+- **Checks** — Inspected `git diff 0e5aacc..HEAD -- docs/FSD.md docs/TSD.md`, confirmed the changed-file scope, and opened the relevant policy, ingestion, upload, re-ingest and prompt code. A Python assertion confirmed the declaration at policy.py line 36 and the updated citations in both specs. `git diff 0e5aacc..HEAD --check` passed. Application tests, builds and live-model evaluation were skipped because the edits are documentation only.
+- **Next action** — None for this review. The user may decide whether to merge; a broader stale-reference audit can be assigned separately.
