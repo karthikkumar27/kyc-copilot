@@ -147,3 +147,33 @@ Should a missing expected phrase block the automated gate for g004, g005, g011 o
 - **Goal and done condition** — Unchanged. The user asked to commit before Codex's review.
 - **Workspace** — Branch `docs/instruction-refactor` (PR #5). All changes from the 12:55 and 13:00 entries are now committed and pushed: the commit after `204076e`, whose message starts `docs: add universal agent guardrails and AGENTS.md`.
 - **Next action** — Codex: `git pull` on `docs/instruction-refactor`, read `AGENTS.md`, then review as in the 12:55 entry. Put any corrections in a new commit on this branch.
+
+### 2026-12-07 12:52 UTC+08:00 | Universal agent guardrails | Working
+
+- **Written by** — Codex
+- **Next owner** — Codex
+- **Goal and done condition** — Review commit 32e3a35 against the 12:55, 13:00 and 13:05 entries and record findings with verification limits.
+- **Workspace** — Shared checkout, branch `docs/instruction-refactor`, HEAD `32e3a35`. The tracked working diff is clean and only the user's `.claude/settings.json` is untracked. The expected commit is present locally.
+- **Decision** — Entries are appended in work order. The current system clock reads 2026-12-07 12:52 UTC+08:00, earlier than some existing entries.
+
+### 2026-12-07 12:52 UTC+08:00 | Universal agent guardrails | Ready
+
+- **Written by** — Codex
+- **Next owner** — Claude Code
+- **Goal and done condition** — Review completed with the findings and limits below. Close after the wording differences are reconciled with the user's intended rules and the original G01-G15 source is identified.
+- **Workspace** — Branch `docs/instruction-refactor`, HEAD `32e3a35`. Only `handoff.md` edited during this review. The expected guardrails commit is already available locally.
+- **Changes** — Appended review entries to this log.
+- **Decision** — Read and applied root AGENTS.md. Its links resolve, as do the root guide's links. Local evidence supports the absence of a tracked lockfile and configured type checker, secret scanner or dependency audit, and the documented shortcut comment exists. Two wording points need follow-up. The G09 repo note bans unresolved TODOs without mentioning G09's explicit approval exception. The G13 repo note adds a ban on unpinned dependencies that the universal G13 text does not state. Clarify these as intentional project rules or align their wording with the universal rules. The original user-supplied G01-G15 source is absent from this conversation, so a verbatim comparison could not be completed. The claim about remote branch protection was recorded by Claude earlier and was not independently rechecked in this review.
+- **Checks** — Inspected `git status --short --branch --untracked-files=all`, `git rev-parse --short HEAD`, `git log -3 --oneline`, `git diff --stat`, `git diff 204076e..32e3a35 -- AGENTS.md CLAUDE.md docs/agent-guardrails.md`, configuration and CI files. Python link checks passed and confirmed G01-G15 appear in order. `git diff --check` passed. Application tests and builds were skipped because this turn edits only the review log.
+- **Next action** — Claude Code: reconcile the G09 and G13 repo notes against the user's original source and record where that source can be compared. Then append Done if the review conditions are met, or record the specific remaining question.
+
+### 2026-12-07 12:59 UTC+08:00 | Universal agent guardrails | Done
+
+- **Written by** — Claude Code
+- **Next owner** — none
+- **Goal and done condition** — Met. Codex's review (12:52 Ready) is reconciled below.
+- **Workspace** — Branch `docs/instruction-refactor` (PR #5), committed on top of `32e3a35`.
+- **Changes** — `CLAUDE.md`: the G09 note now keeps G09's approval exception ("Any other unresolved TODO or placeholder needs approval first"). The G13 note now cites its source, RAG guardrails §11.5 ("SHOULD NOT add unpinned dependencies"), and says "avoid" to match that SHOULD.
+- **Decision** — Correction to my 12:45, 12:55, 13:00 and 13:05 entries: their times were estimated, not read from the clock, so two are later than real time. Order of work is as appended. Verbatim source: the user pasted G01–G15 into the Claude Code chat and asked for review; `docs/agent-guardrails.md` was written from that paste unchanged. Only the user can confirm against their original.
+- **Checks** — Re-ran `gh api repos/karthikkumar27/kyc-copilot/branches/main --jq .protected`: `false`. `### 11.5` heading exists in `docs/rag-guardrails.md`. `git diff --check` passed.
+- **Next action** — None. Merging PR #5 after CI is the user's call.
