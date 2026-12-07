@@ -5,8 +5,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from sqlalchemy import select, text, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import event, select, text, update
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from app.db.models import Document
 from app.db.session import get_sessionmaker
@@ -83,15 +84,28 @@ def test_failed_reingest_rolls_back_to_previous_chunks(monkeypatch):
         await mod.ingest_document(str(doc_id))
         before = await state(doc_id)
         await requeue(doc_id)
-        # Wrong-length vectors make the INSERT fail after the DELETE in the same transaction.
+        # Wrong-length vectors make Postgres reject the INSERT, which runs after the DELETE.
         monkeypatch.setattr(mod, "embed_texts", AsyncMock(side_effect=lambda ts: [[0.0] * 3] * len(ts)))
-        with pytest.raises(Exception):
-            await mod.ingest_document(str(doc_id))
-        return before, await state(doc_id)
+        sent = []
 
-    (_, _, _, rows_before), (status, _, error, rows_after) = run(body())
-    assert status == "failed" and error and len(error) <= 2000
-    assert {r.id for r in rows_after} == {r.id for r in rows_before}
+        def record(conn, cursor, statement, *_):
+            sent.append(statement)
+
+        event.listen(Engine, "before_cursor_execute", record)
+        try:
+            with pytest.raises(DBAPIError, match="expected 1536 dimensions") as failure:
+                await mod.ingest_document(str(doc_id))
+        finally:
+            event.remove(Engine, "before_cursor_execute", record)
+        return before, await state(doc_id), sent, failure.value.statement
+
+    (_, _, _, rows_before), (status, _, error, rows_after), sent, failed_sql = run(body())
+    deletes = [i for i, sql in enumerate(sent) if sql.startswith("DELETE FROM chunks")]
+    inserts = [i for i, sql in enumerate(sent) if sql.lstrip().startswith("INSERT INTO chunks")]
+    assert "INSERT INTO chunks" in failed_sql
+    assert deletes and inserts and deletes[-1] < inserts[-1]  # the destructive DELETE did run
+    assert status == "failed" and "expected 1536 dimensions" in error and len(error) <= 2000
+    assert {r.id for r in rows_after} == {r.id for r in rows_before}  # ...and was rolled back
 
 
 def test_document_with_no_text_fails_and_stores_no_chunks(monkeypatch):

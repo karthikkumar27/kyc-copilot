@@ -136,7 +136,7 @@ require violating one.
 | ID | Invariant | Source | Current automated evidence | Required evidence when touched |
 |---|---|---|---|---|
 | INV-01 | Tenant is derived server-side (`DEFAULT_TENANT` now, OIDC claims later), never from request input. Every document, chunk, audit and KYC lookup is tenant-scoped. | BR-06, TSD §6.2, §11 | None | Unit test on the dependency + integration test with two tenants' data |
-| INV-02 | Tenant **and** role-overlap filters are inside **both** the vector and keyword sub-queries, before ranking. No post-retrieval filtering as the access control. | FR-ASK-04, NFR-SEC-01, TSD §6.7 | `tests/integration/test_retrieval_filters.py` (real Postgres + pgvector; restricted and other-tenant chunks are the best match for both branches and never returned); golden g011/g012 via `make eval` | Integration test against real Postgres + pgvector proving restricted chunks are never candidates |
+| INV-02 | Tenant **and** role-overlap filters are inside **both** the vector and keyword sub-queries, before ranking. No post-retrieval filtering as the access control. | FR-ASK-04, NFR-SEC-01, TSD §6.7 | `tests/integration/test_retrieval_filters.py` (real Postgres + pgvector; restricted and other-tenant chunks are the best match for both branches and never returned, and filtering happens before each branch's candidate limit); golden g011/g012 via `make eval` | Integration test against real Postgres + pgvector proving restricted chunks are never candidates |
 | INV-03 | A document the caller may not read returns `404`, identical to a non-existent document, on view, re-ingest and delete. | FR-DOC-08, UC-05 | None | API test per role |
 | INV-04 | Upload and re-ingest: supervisor or admin. Delete: admin only. Unknown role: `403`. | FR-DOC-01/09/10, FR-AUTH-01, FSD §2.1 | None | API test per role and per endpoint |
 | INV-05 | The disclosure policy is deterministic code. For `REJECTED`/`UNDER_REVIEW`, a reason code not on the BR-02 allow-list (including unknown codes) is removed before context is built, status is shown as `UNDER_REVIEW`, the `SCR-REVIEW-01` disclosure rule is added, the fixed `agent_notice` is returned, and `needs_escalation = true` is forced regardless of model output. | FR-KYC-03/04, BR-02/03, UC-03 | `tests/test_kyc_policy.py`, `tests/test_answer.py` (gateway payload has no internal reason) | Unit tests + a test asserting the payload sent to the gateway contains no internal reason |
@@ -590,8 +590,9 @@ MAY describe specific verified properties.
   `test_prompting`, `test_registry`) are the pattern to follow.
 - Integration tests SHOULD run against real Postgres + pgvector (the compose stack) for retrieval
   filtering, chunk replacement, dedup, cascade delete and the audit trigger. `tests/integration/`
-  covers all of these except cascade delete; it needs `TEST_DATABASE_URL` and runs in the CI
-  `integration` job.
+  covers retrieval filtering, chunk replacement and the audit trigger. For dedup it covers only
+  the per-tenant hash constraint, not the upload endpoint's path. Cascade delete is not covered.
+  It needs `TEST_DATABASE_URL` and runs in the CI `integration` job.
 - Required scenario coverage when the relevant code is touched: duplicate upload, concurrent
   duplicate upload (T3), re-ingest, delete with storage failure, empty/no-text document, oversized
   and unsupported files, provider timeout, embedding dimension mismatch, empty retrieval, non-JSON

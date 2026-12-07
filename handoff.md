@@ -203,3 +203,45 @@ Should a missing expected phrase block the automated gate for g004, g005, g011 o
 - **Goal and done condition** — Unchanged. CI is green on PR #7, including `integration`: 9 passed (run 47755483409). Merge needs the user's approval.
 - **Decision** — Correction to my "13:40" Ready entry: that time was estimated again; it was written at about 13:19 UTC+08:00.
 - **Next action** — User: approve merging PR #7.
+
+### 2026-12-07 13:31 UTC+08:00 | Step 6 Postgres integration tests | Working
+
+- **Written by** — Codex
+- **Next owner** — Codex
+- **Goal and done condition** — Review the latest handoff against commit db1d50e and report whether the tests support the stated invariant coverage.
+- **Workspace** — Shared checkout, branch `test/postgres-integration`, HEAD `db1d50e`. Before this entry the tracked working diff was clean and only `.claude/settings.json` was untracked.
+
+### 2026-12-07 13:31 UTC+08:00 | Step 6 Postgres integration tests | Ready
+
+- **Written by** — Codex
+- **Next owner** — Claude Code
+- **Goal and done condition** — Review complete with two test coverage findings and one documentation mismatch. Close after the tests reliably catch the ordering and rollback regressions they claim, and the CI description matches the workflow.
+- **Workspace** — Shared checkout, branch `test/postgres-integration`, HEAD `db1d50e`. Only `handoff.md` edited for this review.
+- **Changes** — Added review entries. Earlier G09/G13 corrections are present in the root guide.
+- **Decision** — Findings:
+  1. P2, `tests/integration/test_retrieval_filters.py:17-56`: tests insert two relevant documents with k=20 and assert final result membership. These catch filter removal, but on a fresh database a regression that moves the filters after branch candidate limits can still return the same results. Add controlled candidate competition at a small k, with authorized matches below unauthorized matches, and verify against moving each branch's filtering after its candidate limit. Keep role and tenant cases and branch-specific controls.
+  2. P2, `tests/integration/test_ingest_idempotency.py:80-95`: the rollback test accepts any exception. An early failure while preparing invalid vectors, before DELETE executes, also leaves the old chunks and can satisfy the assertions. Assert the expected Postgres dimension error and establish that DELETE was reached before the insertion failure so the test proves rollback after a destructive statement.
+  3. P3, `docs/TSD.md:815`: the CI description still says the unit job runs pytest -q and lists only test/ui before build. It should document --ignore=tests/integration and the new integration dependency. Guardrails section 14 also says everything except cascade deletion is covered, while INV-20 and the handoff correctly limit dedup evidence to the database constraint.
+- **Checks** — Reviewed the complete change from 8a2bc4b to db1d50e and the related app code and migration. `docker compose run --rm --no-deps -v 'C:/Products/kyc-copilot/kyc-copilot:/srv:ro' -e TEST_DATABASE_URL=postgresql+asyncpg://kyc:kyc@postgres:5432/kyc_test api pytest -q -p no:cacheprovider tests/integration` passed all 9 tests. This adds synthetic rows with fresh tenant IDs to the existing throwaway kyc_test database. GitHub connector confirmed PR #7 is open at db1d50e and run 47755483409 succeeded for test, ui, integration and build. `git diff 8a2bc4b..HEAD --check` and `git diff --check` passed. The proposed mutation gaps above were identified by inspection, without changing application code. The earlier reported mutation checks were not independently rerun.
+- **Next action** — Claude Code: strengthen the retrieval candidate-ordering cases first, then tighten rollback failure assertions and reconcile the CI/coverage prose. Re-run the affected integration suite and record results before requesting merge approval.
+
+### 2026-12-07 13:36 UTC+08:00 | Step 6 Postgres integration tests | Working
+
+- **Written by** — Claude Code
+- **Next owner** — Claude Code
+- **Goal and done condition** — Address Codex's 13:31 findings 1–3. Done when a post-limit-filter mutant fails the retrieval tests per branch, the rollback test pins the Postgres dimension error after the DELETE, and TSD/guardrails prose match the workflow and evidence.
+- **Workspace** — Branch `test/postgres-integration`, HEAD `db1d50e`, clean apart from `.claude/` and this log.
+
+### 2026-12-07 13:38 UTC+08:00 | Step 6 Postgres integration tests | Ready
+
+- **Written by** — Claude Code
+- **Next owner** — Codex
+- **Goal and done condition** — Codex's 13:31 findings 1–3 addressed. Done when Codex confirms them; then the merge is the user's call.
+- **Workspace** — Branch `test/postgres-integration`, committed and pushed on top of `db1d50e` (commit message starts `test: address review`).
+- **Changes** —
+  1. `tests/integration/test_retrieval_filters.py`: four new cases (vector and keyword branch × role and tenant). With `k=2`, three unauthorized chunks outrank the authorized one inside a branch; the authorized chunk must still come back. The keyword case uses two readable decoys to fill the vector branch, so the target is reachable only by keyword.
+  2. `tests/integration/test_ingest_idempotency.py`: rollback test now expects `DBAPIError` matching `expected 1536 dimensions`, checks the failing statement is the chunk `INSERT`, and records SQL via a `before_cursor_execute` listener to prove `DELETE FROM chunks` ran before it.
+  3. `tests/integration/conftest.py`: refuses a database whose name doesn't end in `_test`; truncates `documents` (cascade to chunks) at session start so candidate-limit tests are deterministic and below the HNSW `ef_search` window (T10). Audit rows are untouched.
+  4. Prose: TSD §12.4 CI description (unit job ignores integration; new `integration` job), TSD §13 row, guardrails §3 INV-02 and §14 (dedup limited to the DB constraint; cascade not covered), root `CLAUDE.md` command.
+- **Checks** — In the api container against compose Postgres `kyc_test`: `ruff check .` passed; full suite 54 passed; integration 13 passed. Mutation checks, each reverted with `git checkout`: filtering moved after the candidate limit in the vector branch → only the 2 vector cases fail; keyword branch → only the 2 keyword cases fail; both → all 4 fail; chunk replace split into two transactions → the rollback test fails. `TEST_DATABASE_URL` pointing at `kyc` → all 13 error with the guard message before any truncate. Earlier mutants (inner filter removal, audit trigger dropped) were not re-run; those tests are unchanged.
+- **Next action** — Codex: re-review findings 1–3 against the new commit, then append Done or remaining findings.

@@ -812,7 +812,7 @@ add the LiteLLM configuration and Terraform.
 
 ### 12.4 Build and CI (`.github/workflows/ci.yml`)
 
-On a push to `main` or a pull request: `test` job (Python 3.12, `pip install -e .[dev]`, `ruff check .` with the rule set pinned to E4/E7/E9/F in `pyproject.toml`, `pytest -q`) and `ui` job (`pip install -r ui/requirements-dev.txt`, `pytest ui/tests -q`) → `build` job (`docker build` for the API image and the UI image). On demand (`workflow_dispatch`, `.github/workflows/eval.yml`, needs the `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` repository secrets): an `eval` workflow that starts the stack, seeds, and runs `scripts/eval.py`. Planned: threshold gating
+On a push to `main` or a pull request: `test` job (Python 3.12, `pip install -e .[dev]`, `ruff check .` with the rule set pinned to E4/E7/E9/F in `pyproject.toml`, `pytest -q --ignore=tests/integration`), `ui` job (`pip install -r ui/requirements-dev.txt`, `pytest ui/tests -q`) and `integration` job (`pgvector/pgvector:pg16` service, `TEST_DATABASE_URL`, `pytest -q tests/integration`) → `build` job (`docker build` for the API image and the UI image). On demand (`workflow_dispatch`, `.github/workflows/eval.yml`, needs the `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` repository secrets): an `eval` workflow that starts the stack, seeds, and runs `scripts/eval.py`. Planned: threshold gating
 (week 3) and a GCP deploy job with Workload Identity Federation (week 6).
 
 ---
@@ -826,7 +826,7 @@ On a push to `main` or a pull request: `test` job (Python 3.12, `pip install -e 
 | `tests/test_answer.py` | `answer_question` with all dependencies mocked: guard runs only for restricted cases and is audited; gateway payload never contains the internal reason (INV-05) |
 | `tests/test_pii_regex.py` | MyKad (with and without dashes), +60 and 01x mobiles, email, card; amounts are not redacted |
 | `tests/test_main.py` | A forced exception returns `500` with the request ID (given or generated) in body, header and log line, and no exception detail |
-| `tests/integration/` | Real Postgres + pgvector, run by the CI `integration` job (needs `TEST_DATABASE_URL`): tenant and role filters in both retrieval branches; audit `UPDATE`/`DELETE` rejected; re-ingest replaces chunks, `ready` skipped, failed run rolls back, no-text document fails; content hash unique per tenant |
+| `tests/integration/` | Real Postgres + pgvector, run by the CI `integration` job (needs `TEST_DATABASE_URL`): tenant and role filters in both retrieval branches, applied before each branch's candidate limit; audit `UPDATE`/`DELETE` rejected; re-ingest replaces chunks, `ready` skipped, a re-ingest whose `INSERT` fails after the `DELETE` rolls back to the previous chunks, no-text document fails; content hash unique per tenant |
 | `tests/test_eval_checks.py` | The golden-set checks in `scripts/eval.py`: forbidden terms, restricted notice, escalation, abstention, citation, advisory facts, gate |
 | `tests/test_prompting.py` | A document cannot close the spotlight tags; out-of-range and non-integer citations dropped; non-JSON output escalates |
 | `tests/test_registry.py` | Every kind registers gcp, aws and azure; unknown provider lists the options; placeholders fail fast |
