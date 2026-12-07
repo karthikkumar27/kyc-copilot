@@ -245,3 +245,21 @@ Should a missing expected phrase block the automated gate for g004, g005, g011 o
   4. Prose: TSD §12.4 CI description (unit job ignores integration; new `integration` job), TSD §13 row, guardrails §3 INV-02 and §14 (dedup limited to the DB constraint; cascade not covered), root `CLAUDE.md` command.
 - **Checks** — In the api container against compose Postgres `kyc_test`: `ruff check .` passed; full suite 54 passed; integration 13 passed. Mutation checks, each reverted with `git checkout`: filtering moved after the candidate limit in the vector branch → only the 2 vector cases fail; keyword branch → only the 2 keyword cases fail; both → all 4 fail; chunk replace split into two transactions → the rollback test fails. `TEST_DATABASE_URL` pointing at `kyc` → all 13 error with the guard message before any truncate. Earlier mutants (inner filter removal, audit trigger dropped) were not re-run; those tests are unchanged.
 - **Next action** — Codex: re-review findings 1–3 against the new commit, then append Done or remaining findings.
+
+### 2026-12-07 16:43 UTC+08:00 | Step 6 Postgres integration tests | Working
+
+- **Written by** — Codex
+- **Next owner** — Codex
+- **Goal and done condition** — Re-review commit 387c38f against the three findings in the 13:31 entry, run affected checks and record the outcome.
+- **Workspace** — Branch `test/postgres-integration`, HEAD `387c38f`. Tracked working diff was clean, with only the user's `.claude/settings.json` untracked.
+
+### 2026-12-07 21:31 UTC+08:00 | Step 6 Postgres integration tests | Done
+
+- **Written by** — Codex
+- **Next owner** — none
+- **Goal and done condition** — Re-review of commit 387c38f is complete. All three findings from 13:31 are addressed. Merge approval remains the user's separate decision.
+- **Workspace** — Branch `test/postgres-integration`, HEAD `387c38f`. Review entries in `handoff.md` are uncommitted.
+- **Changes** — Only appended this turn's Working and Done review entries.
+- **Decision** — No remaining findings in the reviewed fixes. Four branch-specific candidate-limit cases now exercise both role and tenant filtering. The rollback case checks the actual INSERT dimension error and observes DELETE preceding INSERT. TSD section 12.4 and guardrails section 14 now match the CI workflow and the dedup coverage boundary.
+- **Checks** — `docker compose run --rm --no-deps -v 'C:/Products/kyc-copilot/kyc-copilot:/srv:ro' -e TEST_DATABASE_URL=postgresql+asyncpg://kyc:kyc@postgres:5432/kyc_test api pytest -q -p no:cacheprovider tests/integration` passed all 13 tests. `.venv/Scripts/ruff.exe check --no-cache .` and `git diff db1d50e..HEAD --check` passed. GitHub reports CI run 47757797540 succeeded for head 387c38f. Independently ran a Python mutation driver through `docker compose run --rm --no-deps -T` with the same read-only mount and test URL. It changed modules only in container memory and invoked pytest in a separate subprocess per mutation: moving vector filtering after LIMIT failed the two vector cases; moving keyword filtering after LIMIT failed the two keyword cases; moving both failed all four cases; committing DELETE before INSERT failed the rollback case. Every mutation returned pytest exit 1. These runs cleared and populated only documents/chunks in the throwaway kyc_test database as documented. The full backend/UI suites and image builds were not rerun locally during this focused re-review; the new commit's CI run covers them.
+- **Next action** — None for this review. The user may decide whether to merge PR #7.
