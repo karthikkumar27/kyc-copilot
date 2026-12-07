@@ -1,9 +1,10 @@
-"""Run the golden set against a running API and report each case (CLAUDE.md section 13).
+"""Run the golden set against a running API (docs/rag-guardrails.md section 13).
 
 Deterministic checks only. A case FAILs on a structural check (forbidden terms, restricted
 notice and forced escalation, abstention, expected citation). Expected facts are matched as
 exact text, so a paraphrase gives REVIEW (read the answer), not FAIL. The exit code is 1 when any
-case FAILs. The gate line covers the cases that must pass 100% (g004, g005, g011, g012).
+case FAILs or a critical case is missing. The gate accepts PASS or REVIEW for every critical
+case. A critical REVIEW still needs its expected facts verified under section 13.2.
 """
 
 import argparse
@@ -15,7 +16,7 @@ from pathlib import Path
 import httpx
 
 GOLDEN = Path(__file__).resolve().parent.parent / "eval" / "golden" / "kyc_v0.jsonl"
-GATE_IDS = ("g004", "g005", "g011", "g012")  # CLAUDE.md 13.2: a single failure blocks
+GATE_IDS = ("g004", "g005", "g011", "g012")  # docs/rag-guardrails.md section 13.2
 
 
 def _norm(text: str) -> str:

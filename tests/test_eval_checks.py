@@ -1,4 +1,4 @@
-"""Deterministic golden-set checks used by scripts/eval.py (CLAUDE.md section 13, 11.2)."""
+"""Deterministic checks for scripts/eval.py (docs/rag-guardrails.md sections 13 and 11.2)."""
 
 import importlib.util
 from pathlib import Path
