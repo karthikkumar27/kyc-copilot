@@ -33,8 +33,10 @@ cross-role or cross-tenant leakage) must be proven every time, not scored on ave
   paid models.
 - Faithfulness and context-precision scoring (DeepEval or RAGAS) remain Planned; until then
   "production-ready" must not be claimed (guardrails §13.3).
-- In the last recorded run (`gemini-3.8-flash`), g001 and g008 failed on retrieval quality
-  (roadmap Step 11); re-run `make eval` for the current state.
+- Live results are not committed. The only shared record is the first `scripts/eval.py` run in
+  [PR #4](https://github.com/karthikkumar27/kyc-copilot/pull/4) (merged 2026-10-24,
+  `gemini-3.8-flash`): PASS 6, REVIEW 5, FAIL 1 (g001), gate OK. It was not re-run for this
+  record; run `make eval` for the current state.
 
 ## Evidence
 

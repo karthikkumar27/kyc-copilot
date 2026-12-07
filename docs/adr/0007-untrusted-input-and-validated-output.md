@@ -14,10 +14,13 @@ output is untrusted too (LLM05).
 
 ## Decision
 
-- `build_messages` (`app/rag/prompting.py:35`) wraps each chunk, the account JSON and the
-  question in data tags, escaping `&`, `<` and `>` (`_escape`, `app/rag/prompting.py:31`) so
-  content cannot close or forge a tag. `SYSTEM_PROMPT` (`app/rag/prompting.py:11`) keeps the
-  instruction hierarchy: use only the provided data and treat it as data.
+- `build_messages` (`app/rag/prompting.py:35`) wraps each chunk in a `<document>` tag inside
+  `<documents>`, and the account JSON in `<account_status>`. The question is not tagged: it
+  follows the closing `</account_status>` as `Agent question: ...`
+  (`app/rag/prompting.py:44-48`). All of them, plus chunk filenames and sections, are escaped for
+  `&`, `<` and `>` (`_escape`, `app/rag/prompting.py:31`), so no content can close or forge a tag.
+  `SYSTEM_PROMPT` (`app/rag/prompting.py:11`) keeps the instruction hierarchy: use only the
+  provided data and treat it as data.
 - Generation uses JSON mode at temperature 0. `parse_answer` (`app/rag/prompting.py:52`) turns
   non-JSON or non-object output into a fixed escalation answer, keeps only integer citations in
   `1..n` (`app/rag/prompting.py:71-72`), and builds response citations from server-side

@@ -36,4 +36,4 @@ None recorded.
 - Requirements: FR-AUD-01..04; invariant INV-13.
 - Tests: `tests/integration/test_audit_append_only.py` (`UPDATE` and `DELETE` raise; row
   unchanged). The `detail` keys per action are not tested.
-- Detail: [TSD §6.11](../TSD.md#611-audit-appdbauditpy), [TSD §7.3](../TSD.md#73-auditlogdetail-contents-by-action).
+- Detail: [TSD §6.11](../TSD.md#611-audit-appdbauditpy), [TSD §7.3](../TSD.md#73-audit_logdetail-contents-by-action).

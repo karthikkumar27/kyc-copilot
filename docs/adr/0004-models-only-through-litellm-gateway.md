@@ -39,6 +39,7 @@ fallback `chat-default` to `chat-fallback`). Locally, `chat-default` is
 ## Evidence
 
 - Requirements: NFR-REL-01, NFR-SEC-04; invariant INV-17.
-- Tests: none automated for routing; the fallback was proven manually by pointing
-  `chat-default` at a dead address (project history, Step 4).
+- Tests: none for routing or fallback. A manual fallback check (pointing `chat-default` at a
+  dead address) was reported in an earlier working session, but no PR, commit or run log records
+  it; treat the fallback as unverified until it is re-run and recorded.
 - Detail: [TSD §9](../TSD.md#9-llm-gateway).

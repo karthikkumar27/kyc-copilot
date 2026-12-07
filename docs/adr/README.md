@@ -17,7 +17,7 @@ replaced record keeps its file, and its status becomes `Superseded by NNNN`.
 |---|---|---|
 | 0001 | [Disclosure policy is deterministic code, not prompt instructions](0001-disclosure-policy-in-code.md) | Accepted |
 | 0002 | [Hybrid retrieval with access filters inside both branches](0002-hybrid-retrieval-filters-before-ranking.md) | Accepted |
-| 0003 | [Postgres with pgvector is the only data store](0003-postgres-pgvector-only-store.md) | Accepted |
+| 0003 | [Postgres with pgvector holds all relational, vector and search data](0003-postgres-pgvector-only-store.md) | Accepted |
 | 0004 | [Models are reached only through the LiteLLM gateway](0004-models-only-through-litellm-gateway.md) | Accepted |
 | 0005 | [One image, several commands; cloud specifics behind adapters](0005-one-image-adapters-per-cloud.md) | Accepted, partly implemented |
 | 0006 | [A single fixed, read-only pipeline: no agents, no tools](0006-single-read-only-pipeline.md) | Accepted |
