@@ -34,6 +34,7 @@ Follow the [universal agent guardrails](docs/agent-guardrails.md) (G01–G15). T
 |---|---|
 | Backend setup and tests | `pip install -e ".[dev]"` then `pytest -q` (discovers `tests/`) |
 | UI setup and tests | `pip install -r ui/requirements-dev.txt` then `pytest ui/tests -q` |
+| Postgres integration tests | `docker compose up -d postgres`, create a throwaway database, then `TEST_DATABASE_URL=postgresql+asyncpg://kyc:kyc@<host>:<port>/<db> pytest -q tests/integration`. Skipped without the variable, except in CI. |
 | Lint | `ruff check .` |
 | Live golden set | `make up`, then `make seed`. Wait for the seeded SOPs to be ready, then run `make eval` (calls the model). |
 

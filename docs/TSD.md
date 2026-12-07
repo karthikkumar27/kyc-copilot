@@ -826,6 +826,7 @@ On a push to `main` or a pull request: `test` job (Python 3.12, `pip install -e 
 | `tests/test_answer.py` | `answer_question` with all dependencies mocked: guard runs only for restricted cases and is audited; gateway payload never contains the internal reason (INV-05) |
 | `tests/test_pii_regex.py` | MyKad (with and without dashes), +60 and 01x mobiles, email, card; amounts are not redacted |
 | `tests/test_main.py` | A forced exception returns `500` with the request ID (given or generated) in body, header and log line, and no exception detail |
+| `tests/integration/` | Real Postgres + pgvector, run by the CI `integration` job (needs `TEST_DATABASE_URL`): tenant and role filters in both retrieval branches; audit `UPDATE`/`DELETE` rejected; re-ingest replaces chunks, `ready` skipped, failed run rolls back, no-text document fails; content hash unique per tenant |
 | `tests/test_eval_checks.py` | The golden-set checks in `scripts/eval.py`: forbidden terms, restricted notice, escalation, abstention, citation, advisory facts, gate |
 | `tests/test_prompting.py` | A document cannot close the spotlight tags; out-of-range and non-integer citations dropped; non-JSON output escalates |
 | `tests/test_registry.py` | Every kind registers gcp, aws and azure; unknown provider lists the options; placeholders fail fast |
@@ -835,7 +836,7 @@ On a push to `main` or a pull request: `test` job (Python 3.12, `pip install -e 
 | `ui/tests/test_scenarios_page.py` | One click switches the role and asks exactly once |
 | `ui/tests/test_documents_page.py` | Role-aware controls; failed documents; empty state; 404 on actions; polling switches off |
 
-**Not covered by automated tests:** API routes, ingestion and retrieval against a real Postgres,
+**Not covered by automated tests:** API routes, cascade delete, the upload endpoint's dedup path,
 Presidio, the GCP adapters, and the NFR-QUAL-01 thresholds (planned for week 3: DeepEval and RAGAS). The golden set
 itself runs end to end through `make eval`, with deterministic checks only. The model card lists the release
 thresholds.
@@ -891,12 +892,12 @@ Found by reading the code for this document. None is fixed here. They are record
 |---|---|---|
 | FR-ASK-01..02 | `app/api/ask.py` | — (Pydantic) |
 | FR-ASK-03, NFR-PRV-01 | `app/rag/answer.py`, `app/adapters/pii/*` | `test_pii_regex.py` |
-| FR-ASK-04..05, NFR-SEC-01 | `app/rag/retrieve.py`, `app/domain.py` | golden g011/g012 (`make eval`) |
+| FR-ASK-04..05, NFR-SEC-01 | `app/rag/retrieve.py`, `app/domain.py` | `tests/integration/test_retrieval_filters.py`; golden g011/g012 (`make eval`) |
 | FR-ASK-06..12, NFR-SEC-02..03 | `app/rag/prompting.py`, `app/rag/answer.py`, `app/llm.py` | `test_prompting.py` |
 | FR-KYC-*, BR-09 | `app/kyc/policy.py`, `app/kyc/provider.py`, `app/rag/answer.py` | `test_kyc_policy.py`, `test_answer.py`, golden g004/g005 |
 | FR-DOC-* | `app/api/documents.py`, `app/adapters/storage/*`, `app/adapters/queue/*` | — |
-| FR-ING-* | `app/rag/ingest.py`, `app/rag/chunking.py`, `app/adapters/ocr/*`, `app/worker.py`, `app/worker_http.py` | `test_chunking.py` |
-| FR-AUD-* | `app/db/audit.py`, `migrations/versions/0001_initial.py` | — |
+| FR-ING-* | `app/rag/ingest.py`, `app/rag/chunking.py`, `app/adapters/ocr/*`, `app/worker.py`, `app/worker_http.py` | `test_chunking.py`, `tests/integration/test_ingest_idempotency.py` |
+| FR-AUD-* | `app/db/audit.py`, `migrations/versions/0001_initial.py` | `tests/integration/test_audit_append_only.py` (trigger) |
 | FR-AUTH-* | `app/security.py`, `app/config.py` | — |
 | FR-OPS-*, NFR-PORT-01 | `app/main.py`, `app/api/health.py`, `app/adapters/registry.py`, `app/adapters/factory.py` | `test_registry.py` |
 | NFR-REL-01 | `config/litellm/*.yaml`, `app/llm.py` | — |

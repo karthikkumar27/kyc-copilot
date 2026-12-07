@@ -177,3 +177,21 @@ Should a missing expected phrase block the automated gate for g004, g005, g011 o
 - **Decision** — Correction to my 12:45, 12:55, 13:00 and 13:05 entries: their times were estimated, not read from the clock, so two are later than real time. Order of work is as appended. Verbatim source: the user pasted G01–G15 into the Claude Code chat and asked for review; `docs/agent-guardrails.md` was written from that paste unchanged. Only the user can confirm against their original.
 - **Checks** — Re-ran `gh api repos/karthikkumar27/kyc-copilot/branches/main --jq .protected`: `false`. `### 11.5` heading exists in `docs/rag-guardrails.md`. `git diff --check` passed.
 - **Next action** — None. Merging PR #5 after CI is the user's call.
+
+### 2026-12-07 13:13 UTC+08:00 | Step 6 Postgres integration tests | Working
+
+- **Written by** — Claude Code
+- **Next owner** — Claude Code
+- **Goal and done condition** — Integration tests against real Postgres + pgvector for INV-02 (tenant/role filter inside both retrieval branches), INV-13 (audit rejects UPDATE/DELETE) and INV-20 (re-ingest replaces chunks, failure rolls back, SHA-256 dedup per tenant). Done when they pass locally and in a CI job.
+- **Workspace** — Branch `test/postgres-integration` from `main` `8a2bc4b`. Tests and CI only; no app code.
+
+### 2026-12-07 13:40 UTC+08:00 | Step 6 Postgres integration tests | Ready
+
+- **Written by** — Claude Code
+- **Next owner** — user
+- **Goal and done condition** — As in the 13:13 entry. Passes locally; done once the CI `integration` job is green on the PR and the user approves the merge.
+- **Workspace** — Branch `test/postgres-integration`, committed and pushed with a PR to `main`.
+- **Changes** — New `tests/integration/` (fixture that migrates `TEST_DATABASE_URL`; retrieval filter, audit append-only and ingestion tests). `.github/workflows/ci.yml`: new `integration` job with a `pgvector/pgvector:pg16` service; unit job ignores `tests/integration`; `build` needs it. Evidence updated in `docs/rag-guardrails.md` (§3 INV-02/13/20, §13.3, §14, §16.1), `docs/TSD.md` (§13, §16), `app/rag/CLAUDE.md`, root `CLAUDE.md` commands. No app code changed.
+- **Decision** — Tests skip without `TEST_DATABASE_URL` but fail in CI (`CI` set), so they can't silently skip there. Each test uses a fresh tenant ID instead of deleting rows, since audit rows can't be deleted. Not covered: cascade delete, the upload endpoint's dedup path, audit `detail` keys per action.
+- **Checks** — In the api container against compose Postgres (`kyc_test`): full suite 50 passed; `--ignore=tests/integration` with `CI=true` 41 passed; integration with no URL: 9 skipped locally, 9 errors with `CI=true`. `ruff check .` passed. Mutation checks, each restored with `git checkout`: removing the role filter from either branch, the tenant filter from either branch, the single-transaction replace, or the audit trigger each made at least one test fail.
+- **Next action** — User: review the PR and approve the merge once CI is green.
