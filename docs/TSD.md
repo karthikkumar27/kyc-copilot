@@ -546,7 +546,9 @@ erDiagram
   a table owner who disables the trigger. Full protection needs the application to use a database
   role with limited privileges.
 - `chunks.tenant_id` and `chunks.allowed_roles` are copied from the document (denormalised), so
-  retrieval can filter without a join. Changing a document's roles requires a re-ingest.
+  retrieval can filter without a join. There is no endpoint to change a document's roles, and
+  re-ingest copies the roles already on the document, so changing them requires delete and
+  re-upload (T8).
 
 ### 7.3 `audit_log.detail` contents by action
 
@@ -732,8 +734,8 @@ longer than 30 s (see §15).
 | Retrieval access control (LLM08) | Tenant and role filter inside both CTEs, before ranking | `app/rag/retrieve.py` |
 | Tenant isolation | `tenant_id` on every document, chunk, audit row and status lookup | All data access |
 | Tipping-off (LLM02) | Allow-list of disclosable reasons; all others removed before the prompt; fixed notice | `app/kyc/policy.py` |
-| Field minimisation | `SAFE_FIELDS` allow-list for the account context | `app/kyc/policy.py:29` |
-| PII | Redaction of questions and document text before storage or embedding; Presidio or DLP plus a regex pass | `app/adapters/pii/` |
+| Field minimisation | `SAFE_FIELDS` allow-list for the account context | `app/kyc/policy.py:36` |
+| PII | Redaction of questions, and of extracted document text before it is chunked, stored or embedded; the original uploaded file is stored unredacted in object storage (§7.4). Presidio or DLP plus a regex pass | `app/adapters/pii/` |
 | Prompt injection (LLM01) | Spotlighting, escaping, instruction hierarchy in the system prompt | `app/rag/prompting.py` |
 | Output handling (LLM05) | JSON mode, strict parsing, citation range check, nothing executed | `app/rag/prompting.py` |
 | Excessive agency (LLM06) | No tools with side effects | Design |

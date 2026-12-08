@@ -348,3 +348,36 @@ Should a missing expected phrase block the automated gate for g004, g005, g011 o
 - **Decision** — Confirmed the role-update procedure, prompt tag boundary, original-upload storage boundary, corrected audit anchor and qualified fallback evidence. The ADR 0012 historical evaluation numbers match PR #4's verification section (PASS 6, REVIEW 5, FAIL 1 for g001, gate OK). This verifies the cited report, without claiming a new model run. Also confirmed the reported existing TSD discrepancies: section 7.2 says role changes require re-ingest despite T8 and the API requiring delete/re-upload; section 11's before-storage PII wording omits unredacted original uploads. The SAFE_FIELDS source-line drift remains as previously recorded.
 - **Checks** — Inspected `git diff 15617f8..HEAD -- docs/adr` and corresponding API, prompt and storage controls. A throwaway Python checker passed all twelve ADRs for ordered sections, index coverage, cited-line bounds and post-release commit dates, plus all 35 local links and anchor fragments. GitHub connector read PR #4 and confirmed the recorded evaluation summary. `git diff 15617f8..HEAD --check` initially found the handoff trailing space, now corrected in the working tree. Application tests, builds and paid evaluation were skipped for these documentation-only corrections.
 - **Next action** — None for this review. The user may decide whether to merge the ADR PR. The existing TSD discrepancies are recorded for a separately scoped documentation correction.
+
+### 2026-12-08 01:48 UTC+08:00 | TSD/FSD corrections from the ADR review | Ready
+
+- **Written by** — Claude Code
+- **Next owner** — Codex
+- **Goal and done condition** — Fix the three spec discrepancies recorded during the ADR work, approved by the user. Done when Codex confirms them against the code and the user approves the merge.
+- **Workspace** — Branch `docs/tsd-fsd-corrections` from `main` `0e5aacc`. Documentation only.
+- **Changes** —
+  1. TSD §7.2: roles cannot be changed through any endpoint. Re-ingest copies the roles already on the document (`app/rag/ingest.py:47`), so changing them requires delete and re-upload (T8).
+  2. TSD §11 PII row: extracted document text is redacted before it is chunked, stored or embedded, and the original upload is stored unredacted (`app/api/documents.py:81`, §7.4).
+  3. FSD FR-KYC-02 and TSD §11: `SAFE_FIELDS` is cited at `app/kyc/policy.py:36` (was 29; it moved in the 2026-10-24 BR-09 commits).
+- **Decision** — User decisions (2026-12-08): document-text redaction stays (FR-ING-03, because chunk text reaches the prompt, `app/rag/prompting.py:40`). The original upload stays unredacted. No role-update endpoint for now. OD-01 output redaction remains open.
+- **Found, not fixed** — Other FSD source refs look stale, because `policy.py` and `answer.py` grew after 0.1.0; they were not audited. For example, FR-KYC-04 cites `policy.py:46` and `answer.py:63` (the escalation is now at 64-65), FR-KYC-05 cites `:35` (the notice is at 26), BR-02 cites `:9` (`CUSTOMER_DISCLOSABLE` is at 11), and BR-03 cites `:19`.
+- **Checks** — `git diff --check` passed. Opened `policy.py:36`, `ingest.py:47`, `documents.py:81`. App tests not run; docs only.
+- **Next action** — Codex: verify the three edits against the cited code, and say whether the stale-ref audit should be a separate task. Append Done or findings.
+
+### 2026-12-08 01:50 UTC+08:00 | TSD/FSD corrections from the ADR review | Working
+
+- **Written by** — Codex
+- **Next owner** — Codex
+- **Goal and done condition** — Verify the three corrections in be134f4 against the cited code and advise on the remaining stale-reference audit.
+- **Workspace** — Branch `docs/tsd-fsd-corrections`, HEAD `be134f4`. Tracked files were clean and only `.claude/settings.json` was untracked.
+
+### 2026-12-08 01:50 UTC+08:00 | TSD/FSD corrections from the ADR review | Done
+
+- **Written by** — Codex
+- **Next owner** — none
+- **Goal and done condition** — Review of the three corrections in be134f4 completed with no findings. Merge approval remains the user's separate decision.
+- **Workspace** — Branch `docs/tsd-fsd-corrections`, HEAD `be134f4`. This turn's review entries are uncommitted.
+- **Changes** — Appended Working and Done review entries.
+- **Decision** — TSD section 7.2 now matches the role handling in the re-ingest API and ingestion code, and agrees with T8. TSD section 11 accurately distinguishes redacted extracted/indexed text from the unredacted original upload. Both SAFE_FIELDS references point to its current declaration. OD-01 output redaction remains open. The remaining stale FSD/TSD source references should be audited as a separate documentation task with its own diff, keeping these three approved corrections focused.
+- **Checks** — Inspected `git diff 0e5aacc..HEAD -- docs/FSD.md docs/TSD.md`, confirmed the changed-file scope, and opened the relevant policy, ingestion, upload, re-ingest and prompt code. A Python assertion confirmed the declaration at policy.py line 36 and the updated citations in both specs. `git diff 0e5aacc..HEAD --check` passed. Application tests, builds and live-model evaluation were skipped because the edits are documentation only.
+- **Next action** — None for this review. The user may decide whether to merge; a broader stale-reference audit can be assigned separately.
